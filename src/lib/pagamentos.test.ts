@@ -14,7 +14,7 @@ describe("Valor brasileiro de pagamento", () => {
     expect(valorPagamento(texto)).toBeNull();
     expect(formatarValorPagamento(texto)).toBe("");
   });
-  it.each(["1299 reais", "abc", "R$", "1.29", "1..299", "1,299,90", "1.299,", "1,234", "NaN", "Infinity", "1e3", "0x10", "9".repeat(400)])("recusa %s sem aproveitar parte do texto", (texto) => {
+  it.each(["1299 reais", "abc", "R$", "1..299", "1,299,90", "1.299,", "1,234", "NaN", "Infinity", "1e3", "0x10", "9".repeat(400)])("recusa %s sem aproveitar parte do texto", (texto) => {
     expect(valorPagamento(texto)).toBeNaN();
     expect(erroValorPagamento(texto)).toBe(ERRO_VALOR_PAGAMENTO);
     expect(formatarValorPagamento(texto)).toBe(texto);
@@ -33,6 +33,24 @@ describe("Valor brasileiro de pagamento", () => {
   });
   it.each(["R$ 1.299,90", "1.299,90", "1299,90", "1299", "1.299"])("formata %s sem mudar o valor", (texto) => {
     const esperado = texto.includes(",") ? "1.299,90" : "1.299,00";
+    expect(formatarValorPagamento(texto)).toBe(esperado);
+    expect(valorPagamento(formatarValorPagamento(texto))).toBe(valorPagamento(texto));
+  });
+  it.each([
+    ["1299.90", 1299.9], ["1299.9", 1299.9], ["R$ 89.5", 89.5], ["0.99", 0.99], ["1.29", 1.29],
+  ])("sem vírgula, aceita ponto seguido de 1 ou 2 dígitos como decimal: %s = %s", (texto, esperado) => {
+    expect(valorPagamento(texto)).toBe(esperado);
+    expect(erroValorPagamento(texto)).toBe("");
+  });
+  it.each([["1.299", 1299], ["1.299.000", 1299000]])("ponto seguido de 3 dígitos continua sendo milhar: %s = %s", (texto, esperado) => {
+    expect(valorPagamento(texto)).toBe(esperado);
+  });
+  it.each(["1.299.90", "12.3456", "1,299.90"])("recusa ponto decimal misto ou ambíguo: %s", (texto) => {
+    expect(valorPagamento(texto)).toBeNaN();
+    expect(erroValorPagamento(texto)).toBe(ERRO_VALOR_PAGAMENTO);
+    expect(formatarValorPagamento(texto)).toBe(texto);
+  });
+  it.each([["1299.90", "1.299,90"], ["1299.9", "1.299,90"], ["R$ 89.5", "89,50"], ["0.99", "0,99"]])("formata ponto decimal no padrão brasileiro: %s vira %s", (texto, esperado) => {
     expect(formatarValorPagamento(texto)).toBe(esperado);
     expect(valorPagamento(formatarValorPagamento(texto))).toBe(valorPagamento(texto));
   });

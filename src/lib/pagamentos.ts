@@ -47,7 +47,9 @@ export function valorPagamento(texto: string): number | null {
   const semEspacos = texto.replace(/\s/g, "");
   if (!semEspacos) return null;
   const limpo = semEspacos.replace(/^R\$/i, "");
-  // Ponto é sempre milhar; vírgula é decimal. Não aproveitar partes de texto inválido.
+  // Sem vírgula, um único ponto seguido de 1 ou 2 dígitos no fim é decimal (valor colado de sites: "1299.90").
+  if (/^-?\d+\.\d{1,2}$/.test(limpo)) return Number(limpo);
+  // Nos demais casos, ponto é milhar e vírgula é decimal. Não aproveitar partes de texto inválido.
   if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(limpo)) return Number.NaN;
   const valor = Number(limpo.replace(/\./g, "").replace(",", "."));
   return Number.isFinite(valor) ? valor : Number.NaN;
