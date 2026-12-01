@@ -14,6 +14,8 @@ export const Route = createFileRoute("/reset-password")({
       { name: "description", content: "Defina uma nova senha de acesso ao Bwild Compras." },
       { property: "og:title", content: "Nova senha — Bwild Compras" },
       { property: "og:description", content: "Defina uma nova senha de acesso ao Bwild Compras." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ResetPage,

@@ -30,6 +30,8 @@ export const Route = createFileRoute("/_authenticated/solicitacoes/nova")({
       { name: "description", content: "Peça materiais e serviços para a obra." },
       { property: "og:title", content: "Nova solicitação — Bwild Compras" },
       { property: "og:description", content: "Peça materiais e serviços para a obra." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: NovaSolicitacao,

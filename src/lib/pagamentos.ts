@@ -13,9 +13,10 @@ export function pareceCodigoPagamento(valor: string): boolean {
   if (/^000201/.test(v)) return true;
   return /^[\d.\s-]+$/.test(v) && v.replace(/\D/g, "").length >= 44 && v.replace(/\D/g, "").length <= 48;
 }
+export const ERRO_VALOR_PAGAMENTO = "Valor inválido. Use o formato 1.299,90.";
 export const dadosPagamentoSchema = z.object({
   onde_comprado: z.string().trim().min(1, "Informe onde foi comprado.").max(200, "Onde foi comprado deve ter até 200 caracteres."),
-  valor: z.number().finite().nonnegative("O valor não pode ser negativo.").nullable(),
+  valor: z.number({ invalid_type_error: ERRO_VALOR_PAGAMENTO, required_error: ERRO_VALOR_PAGAMENTO }).finite(ERRO_VALOR_PAGAMENTO).nonnegative("O valor não pode ser negativo.").nullable(),
   link: z.string().trim().max(1000).refine((v) => !v || linkPagamentoValido(v), "Informe um link HTTP/HTTPS de até 1.000 caracteres."),
   codigo: z.string().max(1000, "O código deve ter até 1.000 caracteres."),
   observacao: z.string().max(300, "A observação deve ter até 300 caracteres."),
@@ -43,8 +44,23 @@ export function totalPagamentos(pagamentos: Pick<Pagamento, "valor">[]): number 
   return valores.length ? valores.reduce((s, n) => s + n, 0) : null;
 }
 export function valorPagamento(texto: string): number | null {
-  const limpo = texto.trim();
-  return !limpo ? null : Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+  const semEspacos = texto.replace(/\s/g, "");
+  if (!semEspacos) return null;
+  const limpo = semEspacos.replace(/^R\$/i, "");
+  // Ponto é sempre milhar; vírgula é decimal. Não aproveitar partes de texto inválido.
+  if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(limpo)) return Number.NaN;
+  const valor = Number(limpo.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(valor) ? valor : Number.NaN;
+}
+export function erroValorPagamento(texto: string): string {
+  const resultado = dadosPagamentoSchema.shape.valor.safeParse(valorPagamento(texto));
+  return resultado.success ? "" : resultado.error.issues[0]?.message ?? ERRO_VALOR_PAGAMENTO;
+}
+export function formatarValorPagamento(texto: string): string {
+  const valor = valorPagamento(texto);
+  if (valor === null) return "";
+  if (erroValorPagamento(texto)) return texto;
+  return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor);
 }
 export function itensSemPagamento(itens: Pick<ItemPagamento, "id">[], pagamentos: { itens: string[] }[]): number {
   const cobertos = new Set(pagamentos.flatMap((p) => p.itens));

@@ -1,5 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { dadosPagamentoSchema, linkPagamentoValido, ordenarFilaPagamentos, temMeioPagamento, validarBoleto, salvarPagamentosSchema, totalPagamentos, itensSemPagamento, pareceCodigoPagamento } from "@/lib/pagamentos";
+import { dadosPagamentoSchema, linkPagamentoValido, ordenarFilaPagamentos, temMeioPagamento, validarBoleto, salvarPagamentosSchema, totalPagamentos, itensSemPagamento, pareceCodigoPagamento, valorPagamento, formatarValorPagamento, erroValorPagamento, ERRO_VALOR_PAGAMENTO } from "@/lib/pagamentos";
+
+describe("Valor brasileiro de pagamento", () => {
+  it.each([
+    ["R$ 1.299,90", 1299.9], ["1.299,90", 1299.9], ["1299,90", 1299.9],
+    ["1299", 1299], ["1.299", 1299], ["  R$\u00a01 299,90  ", 1299.9],
+    ["0", 0], ["0,00", 0], ["1.299.000,99", 1299000.99], ["12,5", 12.5],
+  ])("converte %s em %s", (texto, esperado) => {
+    expect(valorPagamento(texto)).toBe(esperado);
+    expect(erroValorPagamento(texto)).toBe("");
+  });
+  it.each(["", "  ", "\t\n\u00a0"])("preserva vazio como null: %j", (texto) => {
+    expect(valorPagamento(texto)).toBeNull();
+    expect(formatarValorPagamento(texto)).toBe("");
+  });
+  it.each(["1299 reais", "abc", "R$", "1.29", "1..299", "1,299,90", "1.299,", "1,234", "NaN", "Infinity", "1e3", "0x10", "9".repeat(400)])("recusa %s sem aproveitar parte do texto", (texto) => {
+    expect(valorPagamento(texto)).toBeNaN();
+    expect(erroValorPagamento(texto)).toBe(ERRO_VALOR_PAGAMENTO);
+    expect(formatarValorPagamento(texto)).toBe(texto);
+  });
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "1299", undefined])("recusa valor não numérico ou não finito no schema: %s", (valor) => {
+    const resultado = dadosPagamentoSchema.shape.valor.safeParse(valor);
+    expect(resultado.success).toBe(false);
+    if (resultado.success) throw new Error("Valor inválido aceito");
+    expect(resultado.error.issues[0]?.message).toBe(ERRO_VALOR_PAGAMENTO);
+  });
+  it("mantém a proibição de valor negativo", () => {
+    expect(valorPagamento("-1.299,90")).toBe(-1299.9);
+    expect(dadosPagamentoSchema.shape.valor.safeParse(-1299.9).success).toBe(false);
+    expect(erroValorPagamento("-1.299,90")).toBe("O valor não pode ser negativo.");
+    expect(formatarValorPagamento("-1.299,90")).toBe("-1.299,90");
+  });
+  it.each(["R$ 1.299,90", "1.299,90", "1299,90", "1299", "1.299"])("formata %s sem mudar o valor", (texto) => {
+    const esperado = texto.includes(",") ? "1.299,90" : "1.299,00";
+    expect(formatarValorPagamento(texto)).toBe(esperado);
+    expect(valorPagamento(formatarValorPagamento(texto))).toBe(valorPagamento(texto));
+  });
+  it("formata zero com duas casas decimais", () => expect(formatarValorPagamento("0")).toBe("0,00"));
+});
 
 describe("Dados de pagamento", () => {
   it.each(["https://pagamento.example/boleto", "http://pagamento.example/pix"])("aceita %s", (url) => {

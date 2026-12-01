@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { pareceCodigoPagamento, validarBoleto, type BoletoPagamento, type ItemPagamento } from "@/lib/pagamentos";
+import { formatarValorPagamento, pareceCodigoPagamento, validarBoleto, type BoletoPagamento, type ItemPagamento } from "@/lib/pagamentos";
 
 export interface PagamentoRascunho {
   id: string; onde_comprado: string; valorTexto: string; link: string; codigo: string; observacao: string;
@@ -13,8 +13,9 @@ export interface PagamentoRascunho {
 export function novoPagamento(): PagamentoRascunho {
   return { id: crypto.randomUUID(), onde_comprado: "", valorTexto: "", link: "", codigo: "", observacao: "", itens: [], boletos: [], arquivos: [] };
 }
-export function PagamentoEditor({ pagamento: p, indice, itens, ocupados, busy, ultimoProtegido, onChange, onRemove, onError }: {
+export function PagamentoEditor({ pagamento: p, indice, itens, ocupados, busy, ultimoProtegido, erroValor, onValorBlur, onChange, onRemove, onError }: {
   pagamento: PagamentoRascunho; indice: number; itens: ItemPagamento[]; ocupados: Set<string>; busy: boolean; ultimoProtegido: boolean;
+  erroValor: string; onValorBlur: (texto: string) => void;
   onChange: (p: PagamentoRascunho) => void; onRemove: () => void; onError: (erro: string) => void;
 }) {
   const field = (nome: string) => `${p.id}-${nome}`;
@@ -22,7 +23,7 @@ export function PagamentoEditor({ pagamento: p, indice, itens, ocupados, busy, u
     <legend className="flex w-full items-center justify-between gap-2 pt-3 font-semibold">Pagamento {indice + 1}<Button type="button" variant="ghost" size="icon" className="h-11 w-11" title={ultimoProtegido ? "Mantenha pelo menos um pagamento" : "Remover pagamento"} aria-label={`Remover pagamento ${indice + 1}`} disabled={busy || ultimoProtegido} onClick={onRemove}><Trash2 className="h-4 w-4" /></Button></legend>
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1.5"><Label htmlFor={field("onde")}>Onde foi comprado *</Label><Input id={field("onde")} value={p.onde_comprado} maxLength={200} onChange={(e) => onChange({ ...p, onde_comprado: e.target.value })} /></div>
-      <div className="space-y-1.5"><Label htmlFor={field("valor")}>Valor (opcional)</Label><Input id={field("valor")} inputMode="decimal" value={p.valorTexto} placeholder="R$" onChange={(e) => onChange({ ...p, valorTexto: e.target.value })} /></div>
+      <div className="space-y-1.5"><Label htmlFor={field("valor")}>Valor (opcional)</Label><Input id={field("valor")} inputMode="decimal" value={p.valorTexto} placeholder="R$" aria-invalid={Boolean(erroValor)} aria-describedby={erroValor ? field("valor-erro") : undefined} onChange={(e) => onChange({ ...p, valorTexto: e.target.value })} onBlur={() => { onChange({ ...p, valorTexto: formatarValorPagamento(p.valorTexto) }); onValorBlur(p.valorTexto); }} />{erroValor && <p id={field("valor-erro")} className="text-sm text-destructive">{erroValor}</p>}</div>
     </div>
     <div className="space-y-1.5"><Label htmlFor={field("link")}>Link de pagamento</Label><Input id={field("link")} inputMode="url" placeholder="https://" maxLength={1000} value={p.link} onChange={(e) => {
       const v = e.target.value;

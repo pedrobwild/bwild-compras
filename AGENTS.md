@@ -26,6 +26,7 @@
 - Purchase queue date filters use the browser-safe noPeriodo helper with inclusive local calendar days; creation filtering reads created_at and never changes request records.
 - Admin signup validation and error mapping share the browser-safe cadastro module; database enforcement belongs in an auth.users BEFORE INSERT trigger, preserving existing users and the profile-creation trigger.
 - Multiple payments use solicitacao_pagamentos as the source of truth, scalar item links and payment-specific attachments; the transactional salvar_pagamentos RPC checks the request version and final invariants so concurrent edits cannot silently overwrite data, while shared dialogs preserve approval and delay triggers.
+- Payment amount parsing, formatting and validation stay in the browser-safe pagamentos module; dialog value errors are keyed by payment ID so removal cannot misattribute an error.
 - Legacy payment columns remain for reference only; payment attachments are never duplicated by card splitting, because a shared payment must retain its original item and request associations.
 - Payment server functions use requireSupabaseAuth and the client bearer middleware in src/start.ts; related reads are paginated in bounded ID batches so RLS remains authoritative and no service-role client is needed.
 - prazo_compra is derived in the database from data_necessaria minus solicitacoes.prazo_fornecedor_dias (trigger solicitacoes_calcular_prazo); screens edit the supplier lead time and only display "Comprar até", so the calculation never depends on the UI.

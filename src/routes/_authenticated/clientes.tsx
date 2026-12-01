@@ -26,6 +26,8 @@ export const Route = createFileRoute("/_authenticated/clientes")({
       { name: "description", content: "Cadastro de clientes/obras das reformas." },
       { property: "og:title", content: "Clientes / obras — Bwild Compras" },
       { property: "og:description", content: "Cadastro de clientes/obras das reformas." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ClientesPage,

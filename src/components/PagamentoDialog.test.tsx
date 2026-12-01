@@ -26,6 +26,79 @@ async function salvar() { await act(async () => { fireEvent.click(screen.getByRo
 function loja() { fireEvent.change(screen.getByLabelText("Onde foi comprado *"), { target: { value: "Loja A" } }); }
 
 describe("Passagem para pagamentos múltiplos", () => {
+  it.each([
+    ["R$ 1.299,90", 1299.9, "1.299,90"], ["1.299,90", 1299.9, "1.299,90"],
+    ["1299,90", 1299.9, "1.299,90"], ["1299", 1299, "1.299,00"], ["1.299", 1299, "1.299,00"],
+  ])("formata e grava %s como %s", async (texto, esperado, formatado) => {
+    await abrir(); loja();
+    fireEvent.change(screen.getByLabelText("Código Pix ou linha digitável"), { target: { value: "pix" } });
+    const campo = screen.getByLabelText("Valor (opcional)");
+    fireEvent.change(campo, { target: { value: texto } }); fireEvent.blur(campo);
+    expect(campo).toHaveValue(formatado);
+    await salvar();
+    expect(mocks.gravar).toHaveBeenCalledWith({ data: expect.objectContaining({ pagamentos: [expect.objectContaining({ valor: esperado })] }) });
+  });
+  it("bloqueia gravação e upload mesmo quando o valor inválido ainda tem foco", async () => {
+    await abrir(); loja();
+    fireEvent.change(screen.getByLabelText("Boletos"), { target: { files: [new File(["pdf"], "boleto.pdf", { type: "application/pdf" })] } });
+    const campo = screen.getByLabelText("Valor (opcional)");
+    fireEvent.change(campo, { target: { value: "1299 reais" } }); await salvar();
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(campo).toHaveAccessibleDescription("Valor inválido. Use o formato 1.299,90.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pagamento 1: Valor inválido. Use o formato 1.299,90.");
+    expect(mocks.upload).not.toHaveBeenCalled(); expect(mocks.gravar).not.toHaveBeenCalled();
+  });
+  it("mantém texto inválido no blur e limpa erro após corrigir o valor", async () => {
+    await abrir(); loja();
+    const campo = screen.getByLabelText("Valor (opcional)");
+    fireEvent.change(campo, { target: { value: "1299 reais" } }); fireEvent.blur(campo);
+    expect(campo).toHaveValue("1299 reais"); expect(campo).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(campo, { target: { value: "R$ 1.299,90" } }); fireEvent.blur(campo);
+    expect(campo).toHaveValue("1.299,90"); expect(campo).toHaveAttribute("aria-invalid", "false");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it("mantém erro no ID correto e renumera o rodapé ao remover outro pagamento", async () => {
+    await abrir(); loja(); fireEvent.change(screen.getByLabelText("Código Pix ou linha digitável"), { target: { value: "pix-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar pagamento" }));
+    const campo = screen.getAllByLabelText("Valor (opcional)")[1];
+    const local = screen.getAllByLabelText("Onde foi comprado *")[1];
+    if (!campo || !local) throw new Error("Segundo pagamento ausente");
+    fireEvent.change(local, { target: { value: "Loja B" } });
+    fireEvent.change(campo, { target: { value: "1299 reais" } }); await salvar();
+    expect(screen.getAllByLabelText("Valor (opcional)")[0]).toHaveAttribute("aria-invalid", "false");
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pagamento 2:");
+    const primeiroLocal = screen.getAllByLabelText("Onde foi comprado *")[0];
+    if (!primeiroLocal) throw new Error("Primeiro pagamento ausente");
+    fireEvent.change(primeiroLocal, { target: { value: "Loja editada" } });
+    expect(campo).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Remover pagamento 1" }));
+    expect(screen.getByLabelText("Valor (opcional)")).toBe(campo);
+    expect(screen.getByRole("alert")).toHaveTextContent("Pagamento 1:");
+    expect(mocks.gravar).not.toHaveBeenCalled();
+  });
+  it("aponta todos os valores inválidos e não apaga o erro de outro pagamento", async () => {
+    await abrir(); fireEvent.click(screen.getByRole("button", { name: "Adicionar pagamento" }));
+    const primeiro = screen.getAllByLabelText("Valor (opcional)")[0]; const segundo = screen.getAllByLabelText("Valor (opcional)")[1];
+    if (!primeiro || !segundo) throw new Error("Campos ausentes");
+    fireEvent.change(primeiro, { target: { value: "abc" } }); fireEvent.change(segundo, { target: { value: "1..299" } }); await salvar();
+    expect(screen.getByRole("alert")).toHaveTextContent("Pagamento 1:"); expect(screen.getByRole("alert")).toHaveTextContent("Pagamento 2:");
+    fireEvent.change(primeiro, { target: { value: "1299" } });
+    expect(primeiro).toHaveAttribute("aria-invalid", "false"); expect(segundo).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Pagamento 1:"); expect(screen.getByRole("alert")).toHaveTextContent("Pagamento 2:");
+  });
+  it("aplica a mesma proteção e conversão ao editar pagamentos existentes", async () => {
+    mocks.consultar.mockResolvedValue([{ id, status: "solicitacao_pagamento", updated_at, pagamentos: [{ id: "00000000-0000-4000-8000-000000000002", onde_comprado: "Loja", valor: 1299.9, link: "", codigo: "pix", observacao: "", itens: [], boletos: [] }], itens: [] }]);
+    await abrir(false);
+    const campo = screen.getByLabelText("Valor (opcional)");
+    expect(campo).toHaveValue("1.299,90");
+    fireEvent.change(campo, { target: { value: "1299 reais" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Salvar pagamentos" })); });
+    expect(mocks.gravar).not.toHaveBeenCalled(); expect(campo).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(campo, { target: { value: "1.299" } }); fireEvent.blur(campo);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Salvar pagamentos" })); });
+    expect(mocks.gravar).toHaveBeenCalledWith({ data: expect.objectContaining({ solicitar: false, pagamentos: [expect.objectContaining({ valor: 1299 })] }) });
+  });
   it("não muda a etapa sem meio válido", async () => { await abrir(); loja(); await salvar(); expect(mocks.gravar).not.toHaveBeenCalled(); expect(onSaved).not.toHaveBeenCalled(); });
   it("salva a lista sem alterar dados do produto", async () => {
     await abrir(); loja(); fireEvent.change(screen.getByLabelText("Link de pagamento"), { target: { value: "https://pagamento.example/pedido" } }); await salvar();

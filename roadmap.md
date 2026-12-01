@@ -1,7 +1,8 @@
 # Correção do Valor no diálogo Solicitar pagamento
 - [x] Conferir conversão, validação, campo Valor e testes existentes; apresentar plano antes de alterar código.
-- [ ] Aguardar o ok do Pedro para implementar exclusivamente a correção do valor, erros por pagamento e formatação ao sair do campo.
-- [ ] Testar formatos brasileiros, entradas inválidas, identificação do pagamento e bloqueio da gravação; não publicar automaticamente.
+- [x] Plano aprovado; implementada a correção do valor, erros por ID do pagamento e formatação ao sair do campo, sem alterações no banco ou no fluxo transacional.
+- [x] Testar formatos brasileiros, entradas inválidas, identificação do pagamento e bloqueio da gravação e de uploads; suíte existente passou e editor real conferido com dados simulados em 390 e 1280 px.
+- [ ] Conferir com conta real: sem sessão autenticada do Supabase externo disponível; não publicar automaticamente.
 
 # Prazo do fornecedor, previstos e gasto semanal
 - [x] Diagnóstico do painel: todas as compras chegam; encontrados previsão que sumia após a entrega, compras duplicadas (SC-0406, SC-0432) e SC-0413 de volta a Solicitação de pagamento com compra.
