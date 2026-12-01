@@ -29,6 +29,7 @@ export type Database = {
           unidade: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contato?: string | null
           created_at?: string
@@ -79,7 +80,9 @@ export type Database = {
           solicitacao_id: string
           updated_at: string
           valor_total: number
+          dias_atraso_entrega: number | null
         }
+        ComputedFields: "dias_atraso_entrega"
         Insert: {
           created_at?: string
           data_compra?: string
@@ -148,6 +151,7 @@ export type Database = {
           tamanho_bytes: number | null
           tipo_mime: string | null
         }
+        ComputedFields: never
         Insert: {
           cotacao_id: string
           created_at?: string
@@ -194,6 +198,7 @@ export type Database = {
           validade: string | null
           valor_total: number | null
         }
+        ComputedFields: never
         Insert: {
           comentario?: string | null
           condicao_pagamento?: string | null
@@ -258,6 +263,7 @@ export type Database = {
           tokens_saida: number | null
           usuario_id: string
         }
+        ComputedFields: never
         Insert: {
           caracteres?: number | null
           created_at?: string
@@ -314,6 +320,7 @@ export type Database = {
           id: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -341,6 +348,7 @@ export type Database = {
           tamanho_bytes: number | null
           tipo_mime: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enviado_por?: string
@@ -398,6 +406,7 @@ export type Database = {
           tipo: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao: string
@@ -448,6 +457,7 @@ export type Database = {
           solicitacao_id: string
           unidade: string
         }
+        ComputedFields: never
         Insert: {
           ambiente?: string | null
           categoria?: string | null
@@ -518,6 +528,7 @@ export type Database = {
           updated_at: string
           valor: number | null
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           created_at?: string
@@ -591,10 +602,11 @@ export type Database = {
           updated_at: string
           valor_estimado: number | null
         }
+        ComputedFields: never
         Insert: {
           area_m2?: number | null
           cliente: string
-          codigo?: string | null
+          codigo?: never
           created_at?: string
           data_necessaria?: string | null
           descricao?: string | null
@@ -623,7 +635,7 @@ export type Database = {
         Update: {
           area_m2?: number | null
           cliente?: string
-          codigo?: string | null
+          codigo?: never
           created_at?: string
           data_necessaria?: string | null
           descricao?: string | null
@@ -665,6 +677,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -731,13 +744,19 @@ export type Database = {
           vence_em_dias: number | null
           via_projeto_executivo: boolean | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
     Functions: {
       brl: { Args: { v: number }; Returns: string }
       dias_atraso_entrega: {
-        Args: { c: Database["public"]["Tables"]["compras"]["Row"] }
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["compras"]["Row"],
+            Database["public"]["Tables"]["compras"]["ComputedFields"]
+          >
+        }
         Returns: number
       }
       has_role: {
@@ -747,7 +766,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      hoje_sp: { Args: never; Returns: string }
+      hoje_sp: { Args: Record<PropertyKey, never>; Returns: string }
       is_compras: { Args: { _user_id: string }; Returns: boolean }
       label_status: {
         Args: { s: Database["public"]["Enums"]["status_solicitacao"] }
