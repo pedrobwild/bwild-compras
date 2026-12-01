@@ -1,3 +1,8 @@
+# Correção do Valor no diálogo Solicitar pagamento
+- [x] Conferir conversão, validação, campo Valor e testes existentes; apresentar plano antes de alterar código.
+- [ ] Aguardar o ok do Pedro para implementar exclusivamente a correção do valor, erros por pagamento e formatação ao sair do campo.
+- [ ] Testar formatos brasileiros, entradas inválidas, identificação do pagamento e bloqueio da gravação; não publicar automaticamente.
+
 # Prazo do fornecedor, previstos e gasto semanal
 - [x] Diagnóstico do painel: todas as compras chegam; encontrados previsão que sumia após a entrega, compras duplicadas (SC-0406, SC-0432) e SC-0413 de volta a Solicitação de pagamento com compra.
 - [x] Banco: prazo do fornecedor, "Comprar até" calculado por gatilho, 187 solicitações antigas preenchidas, campos previstos e painel com compra > cotação > solicitação; teste de banco revertido passou.
